@@ -1,0 +1,181 @@
+﻿K-MEAN
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+# --- Load dataset from CSV file ---
+"df = pd.read_csv(""sensor_kmeans_data_5000 (1).csv"")"
+# Select Current and Temperature columns
+"X = df[['Current_A', 'Temperature_C']].values"
+# --- Scaling ---
+scaler = StandardScaler()
+Xs = scaler.fit_transform(X)
+# --- K-Means Clustering ---
+"km = KMeans(n_clusters=3, n_init=10, random_state=4).fit(Xs)"
+# --- Silhouette Score ---
+"print('Silhouette score:', round(silhouette_score(Xs, km.labels_), 3))"
+# --- Cluster Centres ---
+print('Cluster centres (original units):')
+centres = scaler.inverse_transform(km.cluster_centers_)
+"for i, c in enumerate(centres):"
+print(f' Cluster {i}: Current={c[0]:.3f} A Temp={c[1]:.3f} °C')
+# --- Plot Clusters with Centroids ---
+"plt.figure(figsize=(8, 6))"
+plt.scatter(
+"X[:, 0],"
+"X[:, 1],"
+"c=km.labels_,"
+"cmap='viridis',"
+s=25
+)
+plt.scatter(
+"centres[:, 0],"
+"centres[:, 1],"
+"marker='X',"
+"s=180,"
+"edgecolors='black',"
+label='Centroids'
+)
+# --- X and Y Axis Labels ---
+plt.xlabel('Current (A)')
+plt.ylabel('Temperature (°C)')
+plt.title('K-Means Clustering of Sensor Readings')
+DECESION TREE
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+"from sklearn.tree import DecisionTreeClassifier, plot_tree"
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score
+# --- 1. Load the Industrial Dataset ---
+df = pd.read_csv('decision_tree_fault_data_5000.csv')
+"feat = ['Voltage_V', 'Current_A', 'Temperature_C']"
+"names = ['Normal', 'Overheating', 'Low-voltage', 'Overcurrent']"
+X = df[feat]
+y = df['Fault_Type']
+# --- 2. Train-Test Split ---
+"Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.3, random_state=3, stratify=y)"
+# --- 3. Base Model Training & Evaluation ---
+"tree = DecisionTreeClassifier(max_depth=4, random_state=3).fit(Xtr, ytr)"
+print('--- Base Model (Depth=4) ---')
+# Predict the unseen test data and calculate overall correctness (accuracy).
+"print('Test accuracy:', round(accuracy_score(yte, tree.predict(Xte)), 3))"
+"print('Feature importance:', dict(zip(feat, np.round(tree.feature_importances_, 2))))"
+# --- 4. Decision Tree Visualization ---
+"plt.figure(figsize=(11, 6))"
+"plot_tree(tree, feature_names=feat, class_names=names, filled=True, fontsize=7)"
+"plt.title(""Decision Tree - Electronic Fault Diagnosis"")"
+plt.show()
+# --- 5. Depth Experiment ---
+print('\n--- Depth Experiment: Underfitting vs. Adequate Depth ---')
+"for d in [2, 4]:"
+"m = DecisionTreeClassifier(max_depth=d, random_state=3).fit(Xtr, ytr)"
+"print(f'max_depth={d}: test accuracy = {round(accuracy_score(yte, m.predict(Xte)), 4)}')"
+SVM
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_digits
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+from sklearn.model_selection import train_test_split
+"from sklearn.metrics import accuracy_score, confusion_matrix"
+# Load data
+d = load_digits()
+"X, y = d.data, d.target"
+"print(""Data:"", X.shape)"
+# Split and scale
+"Xtr, Xte, ytr, yte = train_test_split("
+"X, y, test_size=0.3, random_state=5, stratify=y)"
+sc = StandardScaler()
+Xtr = sc.fit_transform(Xtr)
+Xte = sc.transform(Xte)
+# Train RBF SVM
+"svm = SVC(kernel='rbf').fit(Xtr, ytr)"
+pred = svm.predict(Xte)
+"print(""Accuracy:"", round(accuracy_score(yte, pred), 3))"
+"print(""Confusion Matrix:\n"", confusion_matrix(yte, pred))"
+# Compare kernels
+"for k in ['linear', 'rbf']:"
+"m = SVC(kernel=k).fit(Xtr, ytr)"
+"print(k, ""Accuracy:"", round(accuracy_score(yte, m.predict(Xte)), 3))"
+# Show first 5 misclassified images
+wrong = np.where(pred != yte)[0][:5]
+if len(wrong):
+"fig, ax = plt.subplots(1, len(wrong), figsize=(8, 2))"
+ax = np.atleast_1d(ax)
+"for a, i in zip(ax, wrong):"
+"a.imshow(Xte[i].reshape(8, 8), cmap='gray', vmin=-1,vmax=2)"
+"a.set_title(f""Actual:{yte[i]}\nPred:{pred[i]}"")"
+a.axis('off')
+plt.tight_layout()
+plt.show()
+else:
+"print(""No misclassified images!"")"
+LINEAR REGRESSION
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+"from sklearn.metrics import r2_score, mean_squared_error"
+# Load data
+df = pd.read_csv('sensor_calibration_data_5000.csv')
+V = df[['Sensor_Voltage_V']].values
+T = df['Actual_Temperature_C'].values
+# Split data
+"Vtr, Vte, Ttr, Tte = train_test_split("
+"V, T, test_size=0.3, random_state=42)"
+# Train and predict
+"model = LinearRegression().fit(Vtr, Ttr)"
+pred = model.predict(Vte)
+# Evaluate
+"print(""Slope:"", round(model.coef_[0], 2), ""°C/V"")"
+"print(""Offset:"", round(model.intercept_, 2), ""°C"")"
+"print(""R2:"", round(r2_score(Tte, pred), 3))"
+"print(""RMSE:"", round(mean_squared_error(Tte, pred)**0.5, 2), ""°C"")"
+# Predict new voltages
+"for v in [1.5, 2.0, 3.7]:"
+"print(v, ""V ->"", round(model.predict([[v]])[0], 1), ""°C"")"
+# Plot data and regression line
+"plt.scatter(Vtr[:500], Ttr[:500], label='Train')"
+"plt.scatter(Vte[:200], Tte[:200], label='Test')"
+"line = np.linspace(V.min(), V.max(), 100).reshape(-1, 1)"
+"plt.plot(line, model.predict(line), 'r', linewidth=3, label='Best fit')"
+plt.xlabel('Voltage (V)')
+plt.ylabel('Temperature (°C)')
+plt.title('Sensor Calibration')
+plt.legend()
+plt.grid()
+plt.show()
+LOGISTIC REGRESSION
+import pandas as pd
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+"from sklearn.metrics import accuracy_score, precision_score, recall_score, confusion_matrix"
+# Load data
+df = pd.read_csv('fault_classification_data_5000.csv')
+"X = df[['Voltage_V', 'Current_mA', 'Temperature_C', 'Amplitude_V']]"
+y = df['Fault_Status']
+# Split and scale
+"Xtr, Xte, ytr, yte = train_test_split("
+"X, y, test_size=0.3, random_state=2, stratify=y)"
+sc = StandardScaler()
+Xtr = sc.fit_transform(Xtr)
+Xte = sc.transform(Xte)
+# Train and predict
+"clf = LogisticRegression().fit(Xtr, ytr)"
+pred = clf.predict(Xte)
+# Evaluate
+"print(""Accuracy :"", round(accuracy_score(yte, pred), 3))"
+"print(""Precision:"", round(precision_score(yte, pred), 3))"
+"print(""Recall :"", round(recall_score(yte, pred), 3))"
+"print(""Confusion Matrix:\n"", confusion_matrix(yte, pred))"
+# Threshold comparison
+"prob = clf.predict_proba(Xte)[:, 1]"
+"for th in [0.3, 0.5, 0.7]:"
+pp = (prob >= th).astype(int)
+"tn, fp, fn, tp = confusion_matrix(yte, pp).ravel()"
+"print(f""Threshold={th}: FP={fp}, FN={fn}, TP={tp}, TN={tn}"")"
